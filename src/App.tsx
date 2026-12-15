@@ -21,10 +21,12 @@ import { watchSystemTheme } from './lib/theme'
 import { TopBar } from './components/ui'
 import HeroDoc from './components/HeroDoc'
 import { handOver, isImageFile, isPdfFile, listenForIncoming } from './lib/incoming'
+import { searchTools } from './lib/toolSearch'
 import {
   IconCamera,
   IconCheck,
   IconClean,
+  IconClose,
   IconCompress,
   IconEdit,
   IconForm,
@@ -38,6 +40,7 @@ import {
   IconPortrait,
   IconProtect,
   IconScan,
+  IconSearch,
   IconShield,
   IconSplit,
   IconTamil,
@@ -298,6 +301,8 @@ const NAV: ({ tool: string } | { filter: Group; title: string })[] = [
 export default function App() {
   const [active, setActive] = useState<string | null>(null)
   const [filter, setFilter] = useState<Group | 'all'>('all')
+  const [query, setQuery] = useState('')
+  const searchBox = useRef<HTMLInputElement>(null)
   // files opened with / shared to / dropped on PDFMate, waiting for the user to pick a tool
   const [incoming, setIncoming] = useState<File[] | null>(null)
   const chooserOpen = useRef(false)
@@ -306,6 +311,21 @@ export default function App() {
   })
 
   useEffect(() => watchSystemTheme(), [])
+
+  // "/" or Ctrl+K jumps to the tool search on the home screen
+  useEffect(() => {
+    if (active || incoming) return
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable="true"]')
+      if ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) {
+        e.preventDefault()
+        searchBox.current?.focus()
+        searchBox.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active, incoming])
 
   // Android hardware back button: close tool, or exit on home screen
   useEffect(() => {
@@ -403,7 +423,15 @@ export default function App() {
     )
   }
 
-  const shown = TOOLS.filter((t) => filter === 'all' || t.group === filter)
+  const searching = query.trim() !== ''
+  const groupTitle = (g: Group) => FILTERS.find((f) => f.id === g)?.title
+  // a search looks through every tool, whatever category is picked
+  const shown = searching
+    ? searchTools(
+        TOOLS.map((t) => ({ ...t, group: groupTitle(t.group) })),
+        query,
+      ).map((m) => TOOLS.find((t) => t.id === m.id)!)
+    : TOOLS.filter((t) => filter === 'all' || t.group === filter)
   return (
     <div className="page">
       <TopBar>
@@ -418,6 +446,7 @@ export default function App() {
                 key={n.filter}
                 className="nav-link"
                 onClick={() => {
+                  setQuery('')
                   setFilter(n.filter)
                   document.querySelector('.filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }}
@@ -451,19 +480,71 @@ export default function App() {
           </div>
         </header>
 
-        <div className="filters" role="tablist" aria-label="Tool categories">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              role="tab"
-              aria-selected={filter === f.id}
-              className={`filter ${filter === f.id ? 'on' : ''}`}
-              onClick={() => setFilter(f.id)}
-            >
-              {f.title}
-            </button>
-          ))}
+        <div role="search" className="tool-search">
+          <label className="search-box">
+            <IconSearch />
+            <span className="sr-only">Search tools</span>
+            <input
+              ref={searchBox}
+              type="search"
+              enterKeyHint="go"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Search: compress, Aadhaar, Word…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searching && shown[0]) setActive(shown[0].id)
+                if (e.key === 'Escape') setQuery('')
+              }}
+            />
+            {searching ? (
+              <button
+                type="button"
+                className="search-clear"
+                aria-label="Clear search"
+                onClick={() => {
+                  setQuery('')
+                  searchBox.current?.focus()
+                }}
+              >
+                <IconClose />
+              </button>
+            ) : (
+              <kbd className="search-key" aria-hidden="true">/</kbd>
+            )}
+          </label>
+          <p className="search-count" aria-live="polite">
+            {searching && shown.length > 0 && `${shown.length} ${shown.length === 1 ? 'tool' : 'tools'} found`}
+          </p>
         </div>
+
+        {!searching && (
+          <div className="filters" role="tablist" aria-label="Tool categories">
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                role="tab"
+                aria-selected={filter === f.id}
+                className={`filter ${filter === f.id ? 'on' : ''}`}
+                onClick={() => setFilter(f.id)}
+              >
+                {f.title}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {searching && !shown.length && (
+          <div className="search-empty">
+            <p>
+              No tool matches “{query.trim()}”. Try a simpler word like <em>pdf</em>, <em>photo</em> or <em>convert</em>.
+            </p>
+            <button type="button" className="filter" onClick={() => setQuery('')}>
+              Show all tools
+            </button>
+          </div>
+        )}
 
         <main className="tool-grid">
           {shown.map((t) => (

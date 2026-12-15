@@ -283,3 +283,16 @@ export const IconPortrait = (p: P) => (
     <path d="M7.5 17c.9-2 2.5-3 4.5-3s3.6 1 4.5 3" />
   </Svg>
 )
+
+export const IconSearch = (p: P) => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m20 20-4.2-4.2" />
+  </Svg>
+)
+
+export const IconClose = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Svg>
+)
