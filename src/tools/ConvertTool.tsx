@@ -4,6 +4,7 @@ import { FilePicker, ResultCard, Status, ToolShell, useTask } from '../component
 import { isPdf, readFile } from '../lib/files'
 import { OCR_LANGS, type OcrLang } from '../lib/ocr'
 import type { FromPdf, Output, PdfInfo, ToPdf } from '../lib/convert'
+import { CAD_FORMAT_GROUPS, CAD_SCALES, CAD_UNITS, DEFAULT_CAD_VERSION, cadVersion, type CadUnit } from '../lib/cad'
 
 export type ConvertMode = { from: FromPdf } | { to: ToPdf }
 
@@ -34,6 +35,12 @@ const FROM_TEXT: Record<FromPdf, { title: string; subtitle: string; button: stri
     subtitle: 'Save every page as a picture to share on WhatsApp or upload to a form.',
     button: 'Convert to pictures',
     hint: 'One page gives one picture. Several pages come in a single .zip file.',
+  },
+  cad: {
+    title: 'PDF to AutoCAD',
+    subtitle: 'Turn a drawing PDF into an AutoCAD file you can edit, for any AutoCAD from 2000 to today.',
+    button: 'Convert to AutoCAD',
+    hint: 'Lines, curves, circles and text become real AutoCAD objects you can select, measure and edit. You get a .dxf drawing, which AutoCAD opens directly (File › Open, choose DXF) and can save as .dwg. Works on PDFs saved from CAD or drawing apps; scanned drawings are pictures and have no lines inside.',
   },
   text: {
     title: 'PDF to Text',
@@ -101,6 +108,9 @@ function FromPdfTool({ target, onBack }: { target: FromPdf; onBack: () => void }
   const [lang, setLang] = useState<OcrLang>('tam+eng')
   const [imageType, setImageType] = useState<'jpg' | 'png'>('jpg')
   const [dpi, setDpi] = useState<number>(150)
+  const [cadId, setCadId] = useState(DEFAULT_CAD_VERSION)
+  const [cadUnit, setCadUnit] = useState<CadUnit>('mm')
+  const [cadScale, setCadScale] = useState(1)
   const [result, setResult] = useState<Output | null>(null)
   const [progress, setProgress] = useState('')
   const stop = useRef(false)
@@ -144,7 +154,7 @@ function FromPdfTool({ target, onBack }: { target: FromPdf; onBack: () => void }
     setResult(null)
     await task.run('Converting…', async () => {
       const { convertFromPdf } = await loadConvert()
-      const out = await convertFromPdf(target, info, file.name, { ocr, lang, imageType, dpi }, (m) => setProgress(m), () => stop.current)
+      const out = await convertFromPdf(target, info, file.name, { ocr, lang, imageType, dpi, cadVersion: cadId, cadUnit, cadScale }, (m) => setProgress(m), () => stop.current)
       setResult(out)
     })
     setProgress('')
@@ -192,6 +202,54 @@ function FromPdfTool({ target, onBack }: { target: FromPdf; onBack: () => void }
                       </button>
                     ))}
                   </div>
+                )}
+              </>
+            )}
+
+            {target === 'cad' && (
+              <>
+                <label className="field">
+                  <span className="muted">AutoCAD version</span>
+                  <select value={cadId} onChange={(e) => (setCadId(e.target.value), setResult(null))} disabled={!!task.busy}>
+                    {CAD_FORMAT_GROUPS.map((g) => (
+                      <optgroup key={g.code} label={g.title}>
+                        {g.versions.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+                <span className="muted small">
+                  Saved in the {cadVersion(cadId).format} ({cadVersion(cadId).code}). It opens in AutoCAD {cadId} and every newer version.
+                </span>
+                <span className="muted">Units</span>
+                <div className="segmented" role="radiogroup" aria-label="Units">
+                  {CAD_UNITS.map((u) => (
+                    <button key={u.id} className={cadUnit === u.id ? 'on' : ''} aria-pressed={cadUnit === u.id} onClick={() => (setCadUnit(u.id), setResult(null))} disabled={!!task.busy}>
+                      {u.label}
+                    </button>
+                  ))}
+                </div>
+                <label className="field">
+                  <span className="muted">Drawing scale</span>
+                  <select value={cadScale} onChange={(e) => (setCadScale(Number(e.target.value)), setResult(null))} disabled={!!task.busy}>
+                    {CAD_SCALES.map((s) => (
+                      <option key={s} value={s}>
+                        1 : {s}
+                        {s === 1 ? ' (size on paper)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {cadUnit !== 'pt' && (
+                  <span className="muted small">
+                    {cadScale === 1
+                      ? 'Sizes are as printed on the paper.'
+                      : `Sizes are multiplied by ${cadScale}, so a 10 mm line on paper becomes ${10 * cadScale} mm, the real size for a 1:${cadScale} plan.`}
+                  </span>
                 )}
               </>
             )}

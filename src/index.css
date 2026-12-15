@@ -277,6 +277,7 @@ input[type="range"] { accent-color: var(--brand); width: 100%; }
 .hue-ppt    { --icon-fg: #c4502a; --icon-bg: #fcece6; }
 .hue-img    { --icon-fg: #b8860b; --icon-bg: #fbf3dc; }
 .hue-slate  { --icon-fg: #4b5563; --icon-bg: #eef0f3; }
+.hue-cad    { --icon-fg: #0e7490; --icon-bg: #e3f3f7; }
 
 .site-foot {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px;
@@ -644,6 +645,7 @@ img.result-icon { object-fit: cover; background: var(--surface-2); box-shadow: 0
 :root[data-theme="dark"] .hue-ppt    { --icon-fg: #ff9a76; --icon-bg: rgba(255, 154, 118, 0.14); }
 :root[data-theme="dark"] .hue-img    { --icon-fg: #f2c94c; --icon-bg: rgba(242, 201, 76, 0.13); }
 :root[data-theme="dark"] .hue-slate  { --icon-fg: #b6bfcc; --icon-bg: rgba(182, 191, 204, 0.13); }
+:root[data-theme="dark"] .hue-cad    { --icon-fg: #5fc6dc; --icon-bg: rgba(95, 198, 220, 0.13); }
 /* Dark: tinted icon tiles read better than solid ones */
 :root[data-theme="dark"] .tool-icon { background: var(--icon-bg); color: var(--icon-fg); box-shadow: none; }
 :root[data-theme="dark"] .pick-btn { box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12); }

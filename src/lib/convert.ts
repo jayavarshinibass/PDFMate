@@ -12,8 +12,9 @@ import { makeZip } from './zip'
 import { csvToPdf, docxToPdf, textToPdf, xlsxToPdf } from './toPdf'
 import { pptxToPdf } from './pptx'
 import { LOCKED_MESSAGE } from './pdfCrypt'
+import { cadVersion, dxfBytes, shapesFromOperators, textShape, writeDxf, type CadPage, type CadUnit, type OpsTable, type Pt } from './cad'
 
-export type FromPdf = 'word' | 'excel' | 'ppt' | 'jpg' | 'text'
+export type FromPdf = 'word' | 'excel' | 'ppt' | 'jpg' | 'text' | 'cad'
 export type ToPdf = 'word' | 'excel' | 'ppt' | 'text'
 
 export interface Output {
@@ -32,6 +33,7 @@ export const MIME = {
   jpg: 'image/jpeg',
   png: 'image/png',
   txt: 'text/plain',
+  dxf: 'application/dxf',
 }
 
 /** "Fee Notice (final).docx" -> "Fee Notice final". Keeps Tamil letters. */
@@ -86,6 +88,10 @@ export interface FromPdfOptions {
   /** Image output. */
   imageType: 'jpg' | 'png'
   dpi: number
+  /** PDF to AutoCAD: release id ("2010"), units and 1:N scale. */
+  cadVersion?: string
+  cadUnit?: CadUnit
+  cadScale?: number
 }
 
 type Progress = (message: string) => void
@@ -193,6 +199,8 @@ export async function convertFromPdf(
     return { bytes, name: `${base}.pptx`, mime: MIME.pptx, note: `${plural(pics.length, 'slide')} · each page is a picture` }
   }
 
+  if (target === 'cad') return pdfToCad(info, base, opts, progress, stopped)
+
   const { pages, ocrPages, emptyScans } = await readPages(info, opts, progress, stopped)
   const note = readNote(ocrPages, emptyScans)
 
@@ -225,6 +233,41 @@ export async function convertFromPdf(
   // a byte-order mark helps old Windows Notepad show Tamil correctly
   const bytes = new TextEncoder().encode('﻿' + text)
   return { bytes, name: `${base}.txt`, mime: MIME.txt, note: note || 'Unicode text' }
+}
+
+/** Lines, curves and text of every page -> one AutoCAD DXF drawing in the chosen version. */
+async function pdfToCad(info: PdfInfo, base: string, opts: FromPdfOptions, progress: Progress, stopped: () => boolean): Promise<Output> {
+  const version = cadVersion(opts.cadVersion ?? '')
+  const pages: CadPage[] = []
+  let emptyScans = 0
+  for (let n = 1; n <= info.pages; n++) {
+    if (stopped()) throw new Error('Stopped.')
+    progress(info.pages > 1 ? ` page ${n} of ${info.pages}` : '')
+    const page = await info.doc.getPage(n)
+    const vp = page.getViewport({ scale: 1, rotation: page.rotate })
+    const t = vp.transform as [number, number, number, number, number, number]
+    // PDF space -> page as seen (y down) -> CAD (y up)
+    const toPage = ([x, y]: Pt): Pt => [t[0] * x + t[2] * y + t[4], vp.height - (t[1] * x + t[3] * y + t[5])]
+    const ol = await page.getOperatorList()
+    const shapes = shapesFromOperators(ol.fnArray, ol.argsArray, OPS as unknown as OpsTable, toPage)
+    const tc = await page.getTextContent()
+    for (const it of tc.items) {
+      if (!('str' in it)) continue
+      const s = textShape(it.str, it.transform as [number, number, number, number, number, number], t, vp.height)
+      if (s) shapes.push(s)
+    }
+    if (!shapes.length && info.scanned.includes(n)) emptyScans++
+    pages.push({ width: vp.width, height: vp.height, shapes })
+    page.cleanup()
+  }
+  if (!pages.some((p) => p.shapes.length))
+    throw new Error(emptyScans ? 'This PDF is a scan (a picture of the drawing), so it has no lines to convert. PDF to AutoCAD needs a PDF saved from a CAD program or drawing app.' : 'No lines or text found in this PDF.')
+  progress(' writing the drawing')
+  const dxf = writeDxf(pages, { code: version.code, unit: opts.cadUnit ?? 'mm', scale: opts.cadScale ?? 1 })
+  const c = dxf.counts
+  const parts = [`${version.label} (${version.code})`, plural(c.lines + c.fills, 'line'), c.circles ? plural(c.circles, 'circle') : '', c.texts ? plural(c.texts, 'text') : '']
+  if (emptyScans) parts.push(`${plural(emptyScans, 'scanned page')} left empty`)
+  return { bytes: dxfBytes(dxf.text), name: `${base} AutoCAD ${version.id}.dxf`, mime: MIME.dxf, note: parts.filter(Boolean).join(' · ') }
 }
 
 export function stopReading() {

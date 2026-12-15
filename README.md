@@ -17,6 +17,7 @@ Built with **React 19 + TypeScript + Vite**, PDF processing **pdf-lib** & **pdf.
 | Tamil Font Fix | Pazhaya Bamini / TSCII font-la irukka PDF text (copy panna `jkpo;` maadhiri gibberish varum) -ah proper Unicode Tamil-ah maathum. Text copy / .txt save, illa "Unicode PDF" (pazhaya text remove panni, adhe idathula Unicode Tamil, copy & search work aagum). Paste text mode-um irukku |
 | Images → PDF | Camera/gallery photos-ah PDF aakkum (A4 illa fit-to-image) |
 | Convert PDF → | **PDF to Word** (editable paragraphs, headings, bullet list; scanned pages Tamil + English OCR moolama), **PDF to Excel** (columns kandupidichu, `1,25,000.50` maadhiri numbers real number-ah, `00123` roll no text-ah), **PDF to PowerPoint** (ovvoru page-um picture slide), **PDF to JPG/PNG** (pala pages-na .zip), **PDF to Text** (Unicode .txt) |
+| PDF to AutoCAD | Drawing PDF-la irukka lines, curves, circles, text-ah real AutoCAD objects-ah (LINE, LWPOLYLINE, CIRCLE, TEXT) maathum. Dropdown-la **AutoCAD 2000 to 2027** varaikkum endha version-um select pannalam (AC1015 / AC1018 / AC1021 / AC1024 / AC1027 / AC1032 format). Units (mm / inch / pt) + drawing scale (1:50, 1:100…). Output `.dxf`, AutoCAD-la direct-ah open aagum, angeye `.dwg`-ah save pannalam. Scan panna drawing (picture) -la lines illa, adhu convert aagaadhu |
 | Convert → PDF | **Word (.docx) to PDF**, **Excel (.xlsx / .csv) to PDF**, **PowerPoint (.pptx) to PDF**, **Text (.txt) to PDF**. Tamil, headings, lists, tables, pictures, number formats (`#,##,##0.00`, %, dates) ellam varum. Ellame offline, phone-kulla |
 | Scan to PDF | Camera-la paper-ah photo edunga: page edges-ah automatic-ah kandupidichu (dots drag panni maathalam) straight aakki, shadow-ah remove panni white paper maadhiri clean pannum. Clean / Grey / Black & white / Photo looks, pala pages onna PDF |
 | Exam Photo & Sign | Photo/signature-ah crop box-la face-ku mela vechu exact size-ku (cm illa px, 100/200/300 DPI) + KB range-ku (e.g. 20–50 KB) JPG aakkum. Venumna keela name (Tamil-um) + date strip podum. Ovvoru exam-um rules vera, so notification check pannunga |
@@ -46,6 +47,7 @@ src/
   lib/ocr.ts        ← offline OCR engine (Tesseract web worker), searchable PDF
   lib/ocrLayer.ts   ← OCR results, invisible text layer, numbers in scans (pure, unit tested)
   lib/convert.ts    ← Convert PDF tools (browser side, lazy-loaded)
+  lib/cad.ts        ← PDF to AutoCAD: vector paths + text → DXF, every version 2000–today (pure, unit tested)
   lib/docx.ts, sheet.ts, pptx.ts ← Word / Excel / PowerPoint readers (pure, unit tested)
   lib/flow.ts       ← text layout engine: wrap, tables, pages, Tamil shaping
   lib/officeWrite.ts← .docx / .xlsx / .pptx writers

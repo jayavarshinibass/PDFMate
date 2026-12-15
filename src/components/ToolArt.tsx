@@ -9,7 +9,7 @@ import { useState, type CSSProperties } from 'react'
  * Placement uses the individual `translate` / `rotate` / `scale` properties (vars --x --y --r --s);
  * motion uses `transform` keyframes, so the two never fight.
  */
-export type Fmt = 'pdf' | 'word' | 'excel' | 'ppt' | 'jpg' | 'text'
+export type Fmt = 'pdf' | 'word' | 'excel' | 'ppt' | 'jpg' | 'text' | 'cad'
 export type ArtKind =
   | 'merge'
   | 'split'
@@ -38,6 +38,7 @@ const FMT: Record<Fmt, { label: string; color: string }> = {
   ppt: { label: 'P', color: '#c4502a' },
   jpg: { label: 'JPG', color: '#b8860b' },
   text: { label: 'TXT', color: '#4b5563' },
+  cad: { label: 'CAD', color: '#0e7490' },
 }
 
 const css = (v: Record<string, string | number>) => v as CSSProperties

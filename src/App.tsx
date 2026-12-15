@@ -63,7 +63,7 @@ type Tool = {
 const TAKES: Record<string, 'pdf' | 'image' | 'both'> = {
   merge: 'pdf', split: 'pdf', compress: 'pdf', 'pdf-word': 'pdf', 'pdf-jpg': 'pdf', edit: 'pdf', organize: 'pdf',
   unlock: 'pdf', protect: 'pdf', watermark: 'pdf', numbers: 'pdf', clean: 'pdf', form: 'pdf',
-  'pdf-excel': 'pdf', 'pdf-ppt': 'pdf', 'pdf-text': 'pdf',
+  'pdf-excel': 'pdf', 'pdf-ppt': 'pdf', 'pdf-text': 'pdf', 'pdf-cad': 'pdf',
   mask: 'both', ocr: 'both', idcard: 'both',
   images: 'image', scan: 'image', photo: 'image',
 }
@@ -268,6 +268,14 @@ const TOOLS: Tool[] = [
   convertTool('ppt-pdf', 'PowerPoint to PDF', 'Turn .pptx slides into a PDF to share or print.', { to: 'ppt' }, 'PDF', 'ppt'),
   convertTool('pdf-text', 'PDF to Text', 'Copy all the text out of a PDF as a .txt file.', { from: 'text' }, 'TXT', 'slate'),
   convertTool('text-pdf', 'Text to PDF', 'Turn a .txt file into a clean A4 PDF.', { to: 'text' }, 'PDF', 'slate'),
+  convertTool(
+    'pdf-cad',
+    'PDF to AutoCAD',
+    'Turn drawing PDFs into editable AutoCAD files, version 2000 to today.',
+    { from: 'cad' },
+    'CAD',
+    'cad',
+  ),
 ]
 
 const FILTERS: { id: Group | 'all'; title: string }[] = [
